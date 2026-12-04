@@ -1,44 +1,26 @@
-local wezterm = require 'wezterm';
+local wezterm = require("wezterm")
+local act = wezterm.action
 
-return {
-  -- Set the window background opacity (0.0 for fully transparent, 1.0 for fully opaque)
-  window_background_opacity = 0.5,
+-- config_builder() reports unknown or mistyped options instead of ignoring them.
+local config = wezterm.config_builder()
 
-  -- Optionally, you can also set text background opacity
-  text_background_opacity = 0.6,
+-- Window background opacity (0.0 fully transparent, 1.0 fully opaque)
+config.window_background_opacity = 0.7
+config.text_background_opacity = 0.8
+config.macos_window_background_blur = 22
 
-  -- If you want to adjust the blur when transparent, you can add this
-  macos_window_background_blur = 14,  -- Adjust the blur radius for macOS
+-- Matches the rose-pine colorscheme in Neovim
+config.color_scheme = "rose-pine-moon"
 
-  color_scheme = 'rose-pine-moon',
+config.hide_tab_bar_if_only_one_tab = true
+config.tab_bar_at_bottom = true
 
-  hide_tab_bar_if_only_one_tab = true,
+config.font = wezterm.font("Hack Nerd Font")
 
-  tab_bar_at_bottom = true,
-
-  -- window_background_image = '/path/to/wallpaper.jpg',
-  -- .window_background_image_hsb = {
-  -- Darken the background image by reducing it to 1/3rd
-  -- brightness = 0.3,
-  -- -- You can adjust the hue by scaling its value.
-  -- -- a multiplier of 1.0 leaves the value unchanged.
-  -- hue = 1.0,
-  -- -- You can adjust the saturation also.
-  -- saturation = 1.0,
-  -- }
-  -- window_background_gradient = {
-  -- colors = { '#EEBD89', '#D13ABD' },
-  -- Specifies a Linear gradient starting in the top left corner.
-  -- orientation = { Linear = { angle = -45.0 } },
-  -- }
-
-  font = wezterm.font("Hack Nerd Font"),
-
-  -- Map Option + Left or Right key to move one word
-  keys = {
-    -- Make Option-Left equivalent to Alt-b which many line editors interpret as backward-word
-    { key = "LeftArrow", mods = "OPT", action = wezterm.action { SendString = "\x1bb" } },
-    -- Make Option-Right equivalent to Alt-f; forward-word
-    { key = "RightArrow", mods = "OPT", action = wezterm.action { SendString = "\x1bf" } },
-  },
+-- Option+Left/Right send Alt-b/Alt-f, which zsh and most line editors read as backward-word/forward-word
+config.keys = {
+  { key = "LeftArrow", mods = "OPT", action = act.SendString("\x1bb") },
+  { key = "RightArrow", mods = "OPT", action = act.SendString("\x1bf") },
 }
+
+return config
