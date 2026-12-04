@@ -23,8 +23,12 @@ local max_note = 80
 local session
 -- An owner that has not called for this long (it polls every second) is gone, and the next session may claim.
 local stale_ms = 5000
--- Every session that called recently, owner or not, so Space i l can offer them: id -> { label, base, seen }
+-- Every session that called recently, owner or not, so Space i l can offer them:
+-- id -> { label, base, seen, active_at = <epoch ms of the person's last prompt there> }
 local candidates = {}
+-- A new Neovim waits this long for the sessions that find it, then takes the one the person used last.
+local born = vim.uv.now()
+local choose_ms = 4000
 -- What Claude opened: { path, line, end_line, note }, newest last
 local places = {}
 local qf_id
@@ -168,7 +172,22 @@ local function note_candidate(req, now)
 		label = type(req.label) == "string" and req.label or (known and known.label) or req.session:sub(1, 8),
 		base = req.base,
 		seen = now,
+		active_at = tonumber(req.active_at) or (known and known.active_at) or 0,
 	}
+end
+
+-- The session that started this Neovim, else the one where the person typed most recently.
+local function best_candidate(now)
+	local best
+	for id, candidate in pairs(candidates) do
+		if now - candidate.seen < 2 * stale_ms then
+			local score = vim.tbl_contains(launchers, id) and math.huge or candidate.active_at
+			if not best or score > best.score then
+				best = { id = id, score = score, candidate = candidate }
+			end
+		end
+	end
+	return best
 end
 
 local function claim(req)
@@ -177,6 +196,18 @@ local function claim(req)
 	end
 	local now = vim.uv.now()
 	note_candidate(req, now)
+	if not session and not req.force then
+		if now - born < choose_ms then
+			return false, "Neovim is still choosing a Claude session"
+		end
+		local best = best_candidate(now)
+		if best and best.id ~= req.session then
+			-- The chosen session may be linked elsewhere; its next hello answers `picked`.
+			session = { id = best.id, base = best.candidate.base, label = best.candidate.label, seen = now, forced = false }
+			vim.cmd.redrawstatus()
+			notify(("Linked to Claude session %s. Space i l switches."):format(session.label))
+		end
+	end
 	local is_owner = session and session.id == req.session
 	local is_launcher = vim.tbl_contains(launchers, req.session)
 	local is_free = not session or now - session.seen >= stale_ms
@@ -338,7 +369,11 @@ function M.rpc(raw)
 	end
 	if type(req) == "table" and req.op == "hello" and type(req.session) == "string" then
 		-- A session linked elsewhere announces itself so Space i l can offer it; `picked` tells it to move here.
-		note_candidate(req, vim.uv.now())
+		local now = vim.uv.now()
+		note_candidate(req, now)
+		if not session and now - born >= choose_ms then
+			claim({ session = req.session, label = req.label, base = req.base, active_at = req.active_at })
+		end
 		return vim.json.encode({ ok = true, picked = session ~= nil and session.id == req.session })
 	end
 	if type(req) ~= "table" or not ops[req.op] then
