@@ -98,6 +98,10 @@ return {
 					auto_show = true,
 					auto_show_delay_ms = 200,
 				},
+				-- Without Nerd Font glyphs the kind icon column shows boxes; the kind name stays.
+				menu = vim.g.have_nerd_font and {} or {
+					draw = { columns = { { "label", "label_description", gap = 1 }, { "kind" } } },
+				},
 			},
 		},
 	},

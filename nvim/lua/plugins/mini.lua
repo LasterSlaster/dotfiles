@@ -115,7 +115,7 @@ return {
 		version = "*",
 		lazy = false,
 		priority = 1000,
-		opts = {},
+		opts = { style = vim.g.have_nerd_font and "glyph" or "ascii" },
 		init = function()
 			package.preload["nvim-web-devicons"] = function()
 				require("mini.icons").mock_nvim_web_devicons()
@@ -503,6 +503,7 @@ return {
 			statusline.setup({
 				-- Use a single global statusline (vim.o.laststatus = 3)
 				set_vim_settings = true,
+				use_icons = vim.g.have_nerd_font,
 
 				content = {
 					-- Active window
@@ -599,7 +600,7 @@ return {
 		version = "*",
 		lazy = false, -- must set tabline immediately
 		opts = {
-			show_icons = true,
+			show_icons = vim.g.have_nerd_font,
 			set_vim_settings = true, -- sets showtabline=2
 			tabpage_section = "right",
 		},

@@ -101,7 +101,7 @@ return {
         },
       },
 
-      default_component_configs = {
+      default_component_configs = vim.g.have_nerd_font and {
         git_status = {
           symbols = {
             added     = "",
@@ -113,6 +113,30 @@ return {
             unstaged  = "󰄱",
             staged    = "",
             conflict  = "",
+          },
+        },
+      } or {
+        -- Plain characters for terminals without Nerd Font glyphs (the Claude desktop panel)
+        icon = {
+          folder_closed = "▸",
+          folder_open   = "▾",
+          folder_empty  = "▹",
+          default       = " ",
+          provider      = function() end, -- no file-type icons; the name says enough
+        },
+        indent = { with_expanders = false },
+        modified = { symbol = "●" },
+        git_status = {
+          symbols = {
+            added     = "+",
+            modified  = "~",
+            deleted   = "-",
+            renamed   = "→",
+            untracked = "?",
+            ignored   = "◌",
+            unstaged  = "✗",
+            staged    = "✓",
+            conflict  = "!",
           },
         },
       },
