@@ -150,9 +150,16 @@ end
 
 local ops = {}
 
-function ops.link(req)
+local function set_session(req)
+	if type(req.session) ~= "string" or (session and session.id == req.session and session.base == req.base) then
+		return
+	end
 	session = { id = req.session, base = req.base }
 	vim.cmd.redrawstatus()
+end
+
+function ops.link(req)
+	set_session(req)
 	return { ok = true, server = vim.v.servername, cwd = vim.fn.getcwd() }
 end
 
@@ -191,24 +198,49 @@ function ops.open(req)
 	return { shown = true }
 end
 
-local function state()
-	local name = vim.api.nvim_buf_get_name(0)
-	local cursor = vim.api.nvim_win_get_cursor(0)
-	local tabs = {}
-	for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-		local buf = vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_get_win(tab))
-		local tab_name = vim.api.nvim_buf_get_name(buf)
-		if tab_name ~= "" and vim.bo[buf].buftype == "" then
-			tabs[#tabs + 1] = relative(tab_name)
+local function is_file(buf)
+	return vim.api.nvim_buf_get_name(buf) ~= "" and vim.bo[buf].buftype == ""
+end
+
+-- The window a person reads in a tab: the focused one, else the last-used file
+-- window, so a focused file tree or quickfix list still reports the file beside it.
+local function file_window(tab)
+	local focused = vim.api.nvim_tabpage_get_win(tab)
+	if is_file(vim.api.nvim_win_get_buf(focused)) then
+		return focused
+	end
+	local number = vim.api.nvim_tabpage_get_number(tab)
+	local previous = vim.fn.win_getid(vim.fn.tabpagewinnr(number, "#"), number)
+	if previous ~= 0 and is_file(vim.api.nvim_win_get_buf(previous)) then
+		return previous
+	end
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+		if vim.api.nvim_win_get_config(win).relative == "" and is_file(vim.api.nvim_win_get_buf(win)) then
+			return win
 		end
 	end
+	return nil
+end
+
+local function state()
+	local tabs = {}
+	for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+		local win = file_window(tab)
+		if win then
+			tabs[#tabs + 1] = relative(vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)))
+		end
+	end
+	local win = file_window(0)
+	local buf = win and vim.api.nvim_win_get_buf(win)
+	-- A selection exists only in the focused window.
+	local is_focused = win == vim.api.nvim_get_current_win()
 	return {
 		cwd = vim.fn.getcwd(),
-		file = name ~= "" and vim.bo.buftype == "" and relative(name) or vim.NIL,
-		line = cursor[1],
+		file = buf and relative(vim.api.nvim_buf_get_name(buf)) or vim.NIL,
+		line = win and vim.api.nvim_win_get_cursor(win)[1] or 0,
 		mode = vim.api.nvim_get_mode().mode,
-		modified = vim.bo.modified,
-		selection = vim.bo.buftype == "" and selection() or vim.NIL,
+		modified = buf and vim.bo[buf].modified or false,
+		selection = is_focused and selection() or vim.NIL,
 		tabs = tabs,
 		places = #places,
 	}
@@ -219,7 +251,9 @@ function ops.state()
 end
 
 -- The mod's regular call: what is shown now, plus the questions queued since the last poll.
-function ops.poll()
+-- It carries the link too, so a reloaded module is linked again within a second.
+function ops.poll(req)
+	set_session(req)
 	local taken = asks
 	asks = {}
 	local answer = state()
@@ -300,12 +334,18 @@ function M.changes()
 		notify("diffview.nvim is not installed.", vim.log.levels.WARN)
 		return
 	end
+	-- One changes view at a time: an open one is replaced, not stacked in another tab.
+	local lib = require("diffview.lib")
+	for _, view in ipairs({ unpack(lib.views) }) do
+		view:close()
+		lib.dispose_view(view)
+	end
 	local layout = vim.o.columns < 140 and "diff2_vertical" or "diff2_horizontal"
 	diffview.setup({ view = { default = { layout = layout }, file_history = { layout = layout } } })
-	local base = session and session.base or "HEAD"
-	vim.cmd("DiffviewOpen " .. base)
-	if not session then
-		notify("No Claude Code session is linked, so this shows all changes since HEAD.")
+	local base = session and session.base
+	vim.cmd("DiffviewOpen " .. (base or "HEAD"))
+	if not base then
+		notify("No starting point for this session, so this shows all uncommitted changes.")
 	end
 end
 
