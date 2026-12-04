@@ -15,40 +15,29 @@ return {
     "nvim-treesitter/nvim-treesitter",
     cond   = not_vscode,
     build  = ":TSUpdate",
-    event  = { "BufReadPost", "BufNewFile" },
+    lazy   = false, -- the main branch does not support lazy-loading
+    -- The main branch only installs parsers (it needs the tree-sitter CLI);
+    -- highlighting and indent are switched on per buffer below.
     config = function()
-      require("nvim-treesitter").setup({
-        -- Install these parsers automatically on first run
-        ensure_installed = {
-          "bash",
-          "css",
-          "dart",
-          "go",
-          "html",
-          "java",
-          "javascript",
-          "json",
-          "lua",
-          "markdown",
-          "python",
-          "typescript",
-          "vim",
-          "vimdoc",
-          "yaml",
-        },
-        auto_install = true,   -- install missing parsers when opening a file
-        highlight = {
-          enable  = true,
-          -- Disable for very large files to avoid slowness
-          disable = function(_, buf)
-            local max_filesize = 500 * 1024  -- 500 KB
-            local ok, stats = pcall(vim.loop.fs_stat, vim.api.nvim_buf_get_name(buf))
-            if ok and stats and stats.size > max_filesize then
-              return true
-            end
-          end,
-        },
-        indent = { enable = true },
+      local parsers = {
+        "bash", "css", "dart", "go", "html", "java", "javascript", "json",
+        "kotlin", "lua", "markdown", "markdown_inline", "python", "sql",
+        "swift", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml",
+      }
+      require("nvim-treesitter").install(parsers)
+
+      local max_filesize = 500 * 1024 -- larger files keep regex syntax
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),
+        callback = function(args)
+          local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(args.buf))
+          if ok and stats and stats.size > max_filesize then
+            return
+          end
+          if pcall(vim.treesitter.start, args.buf) then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
       })
     end,
   },

@@ -17,3 +17,6 @@ require("config.lazy")
 require("config.options")
 require("config.keymaps")
 require("config.autocmds")
+
+-- Link to Claude Code sessions (Space i): see lua/claude/init.lua
+require("claude").setup()

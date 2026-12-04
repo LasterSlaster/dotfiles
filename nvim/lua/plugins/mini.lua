@@ -536,6 +536,7 @@ return {
 							"%<", -- truncation point
 							{ hl = "MiniStatuslineFilename", strings = { filename } },
 							"%=", -- right-align remainder
+							{ hl = "ClaudeSign", strings = { require("claude").status() } },
 							{ hl = "MiniStatuslineFileinfo", strings = { fileinfo } },
 							{ hl = "MiniStatuslineLocation", strings = { search, location } },
 						})

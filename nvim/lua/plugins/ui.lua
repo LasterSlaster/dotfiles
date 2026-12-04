@@ -59,6 +59,7 @@ return {
         { "<leader>c",  group = "code" },     -- LSP: diagnostics, outline, symbols
         { "<leader>g",  group = "git" },
         { "<leader>gh", group = "git hunk" },
+        { "<leader>i",  group = "claude" },
         { "<leader>K",  group = "cheat.sh" },
       })
     end,
