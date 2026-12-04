@@ -3,19 +3,21 @@
 if [[ ! -o interactive ]] || [[ ! -t 0 ]]; then
     # No TTY attached = background AI command, not user's terminal
     if [[ "$(uname)" == "Darwin" ]]; then
-        export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+        export PATH="/Applications/Docker.app/Contents/Resources/bin:$HOME/fvm/default/bin:/opt/homebrew/bin:/usr/local/bin:$PATH:$HOME/.pub-cache/bin"
     else
         export PATH="/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:$PATH"
     fi
+    command -v fnm &>/dev/null && eval "$(fnm env --use-on-cd --shell zsh)"
+    # direnv hook is set up in .zshenv (runs for all shell types)
     # Skip Oh My Zsh loading
     return 0 2>/dev/null || exit 0
 fi
 
-# Ensure user-local bin is in PATH early (needed for starship, fzf, etc.)
-export PATH="$HOME/.local/bin:$PATH"
+# Keep PATH free of duplicates; several tools below prepend the same folders.
+typeset -U path PATH
 
-# lesspipe for better less with non-text input files (no-op on macOS where lesspipe isn't present)
-[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
+# eza's file icons need a Nerd Font; the Claude desktop terminal panel has none.
+[[ $TERM_PROGRAM == claude-desktop ]] && _eza_icons=never || _eza_icons=always
 
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
@@ -26,7 +28,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # Set name of the theme to load --- if set to "random", it will
 # load a random theme each time Oh My Zsh is loaded, in which case,
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME=""  # Disabled: starship handles the prompt
+ZSH_THEME=""  # starship draws the prompt
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -86,14 +88,13 @@ COMPLETION_WAITING_DOTS="true"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-# Build plugin list dynamically — only include plugins that are actually installed
+# Only plugins that are installed, so a fresh machine starts without errors
 plugins=(git)
 _omz_custom="${ZSH_CUSTOM:-$ZSH/custom}"
-[[ -d "$_omz_custom/plugins/fzf-tab" ]]               && plugins+=(fzf-tab)
-[[ -d "$_omz_custom/plugins/zsh-autosuggestions" ]]   && plugins+=(zsh-autosuggestions)
-[[ -d "$_omz_custom/plugins/fast-syntax-highlighting" ]] && plugins+=(fast-syntax-highlighting)
-[[ -d "$_omz_custom/plugins/zsh-completions" ]]       && plugins+=(zsh-completions)
-unset _omz_custom
+for _plugin in fzf-tab zsh-autosuggestions fast-syntax-highlighting zsh-completions; do
+  [[ -d "$_omz_custom/plugins/$_plugin" ]] && plugins+=($_plugin)
+done
+unset _omz_custom _plugin
 
 [[ -f "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
 # export MANPATH="/usr/local/man:$MANPATH"
@@ -121,12 +122,11 @@ unset _omz_custom
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 command -v starship &>/dev/null && eval "$(starship init zsh)"
 
-command -v kubectl &>/dev/null && source <(kubectl completion zsh)
-
-# Load fzf key bindings and completion if they exist
-if [[ -f ~/.fzf.zsh ]]; then
-  source ~/.fzf.zsh
+# Completion is cached in $ZSH_CACHE_DIR/completions/_kubectl; regenerate after a kubectl upgrade
+if command -v kubectl &>/dev/null && [[ ! -f $ZSH_CACHE_DIR/completions/_kubectl ]]; then
+  kubectl completion zsh > $ZSH_CACHE_DIR/completions/_kubectl
 fi
+
 
 # fdd - cd to selected directory
 fdd() {
@@ -153,14 +153,12 @@ alias gl="git log --oneline --graph --decorate --all"
 alias gud="git reset --soft HEAD~1"   # Undo last commit
 alias gcb="git checkout -b"   # Create and switch to a new branch
 if command -v eza &>/dev/null; then
-  alias ls="eza --icons=always --color=always --long --git"
-  alias ll="eza --icons=always --color=always --long --all --git"
-  alias lt="eza --icons=always --color=always --long --git --tree"
+  alias ls="eza --icons=$_eza_icons --color=always --long --git"
+  alias ll="eza --icons=$_eza_icons --color=always --long --all --git"
+  alias lt="eza --icons=$_eza_icons --color=always --long --git --tree"
 fi
 command -v bat  &>/dev/null && alias cat="bat"
 command -v nvim &>/dev/null && alias vim="nvim"
-# sudo nvim: run nvim as root but with your user's config
-snvim() { sudo HOME="$HOME" XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}" "$(which nvim)" "$@"; }
 alias ..="cd .."
 alias ...="cd ../.."
 alias ....="cd ../../.."
@@ -179,12 +177,9 @@ alias cpu="htop --sort-key PERCENT_CPU"
 alias mkdir="mkdir -p"   # Create nested directories
 
 cd() {
-  if (( $+functions[z] )); then
-    z "$@"
-  else
-    builtin cd "$@"
-  fi
-  (( $+commands[eza] )) && eza --icons=always --color=always --long --all --git
+  # zoxide when present, then list the new folder
+  if (( $+functions[z] )); then z "$@"; else builtin cd "$@"; fi || return
+  (( $+commands[eza] )) && eza --icons=$_eza_icons --color=always --long --all --git
 }
 
 ## [Completion]
@@ -214,31 +209,13 @@ zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 zstyle ':completion:*' menu no
 # preview directory's content with eza when completing cd or eza/ls
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --icons=always --color=always --long --git -1 $realpath'
-zstyle ':fzf-tab:complete:eza:*' fzf-preview 'eza --icons=always --color=always --long --git -1 $realpath'
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --icons=$_eza_icons --color=always --long --git -1 $realpath'
+zstyle ':fzf-tab:complete:eza:*' fzf-preview 'eza --icons=$_eza_icons --color=always --long --git -1 $realpath'
 # switch group using `<` and `>`
 zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
-# FZF configuration
-export FZF_COMPLETION_TRIGGER="**"
-if command -v ag &>/dev/null; then
-  export FZF_DEFAULT_COMMAND="ag --depth=50 --hidden --ignore=.git --ignore=.idea -g ''"
-  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-fi
-
-_fzf_compgen_path() {
-    ag --hidden --ignore=.git --ignore=.idea -g '' "${1:-.}"
-}
-
-_fzf_compgen_dir() {
-    fd --type d --hidden --follow --exclude ".git" . "${1:-.}"
-}
-
-if command -v fzf &>/dev/null; then
-  _fzf_init="$(fzf --zsh 2>/dev/null)" && eval "$_fzf_init" || { [[ -f ~/.fzf.zsh ]] && source ~/.fzf.zsh; }
-  unset _fzf_init
-fi
+command -v fzf &>/dev/null && eval "$(fzf --zsh)"
 
 extract() {
   if [ -f "$1" ]; then
@@ -265,11 +242,11 @@ psgrep() {
   ps aux | grep -i "$1" | grep -v grep
 }
 
-command -v fastfetch &>/dev/null && fastfetch
 if [[ "$(uname)" == "Darwin" ]]; then
   export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
   export PATH="$PATH:$HOME/.pub-cache/bin"
   export PATH="$HOME/fvm/default/bin:$PATH"
+  export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
 fi
 
 #THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
@@ -278,28 +255,24 @@ export SDKMAN_DIR="$HOME/.sdkman"
 
 # Ignore dotfiles (like .run) from spelling correction
 CORRECT_IGNORE_FILE='.*'
-export KUBECONFIG=~/.kube/config_dev
 export PATH="$HOME/.local/bin:$PATH"
-if [[ "$(uname)" == "Darwin" ]]; then
-  alias swilog-dev="cd $HOME/repos/swila && ./scripts/start.sh dev"
-  alias swilog-stop="cd $HOME/repos/swila && docker-compose -f docker-compose.dev.yml down"
-fi
 
 
-# nvm (Node Version Manager)
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && source "$NVM_DIR/bash_completion"
+# fnm (Fast Node Manager)
+command -v fnm &>/dev/null && eval "$(fnm env --use-on-cd --shell zsh)"
 
 # Load Angular CLI autocompletion.
-command -v ng &>/dev/null && source <(ng completion script 2>/dev/null)
+# source <(ng completion script)  # disabled: incompatible with ESM-only yargs
 alias flutterfire="dart run flutterfire_cli:flutterfire"
 
 
-if [[ "$(uname)" == "Darwin" ]]; then
-  export STM32_PRG_PATH=/Applications/STMicroelectronics/STM32Cube/STM32CubeProgrammer/STM32CubeProgrammer.app/Contents/MacOs/bin
-fi
 
-# Fix bracketed paste mode (prevents ^[[200~...~ around pasted text)
-autoload -Uz bracketed-paste-magic
-zle -N bracketed-paste bracketed-paste-magic
+# Java is managed by sdkman (init below). Brew openjdk@21 PATH prepend was racing
+# sdkman and producing a split-brain setup (java on PATH = brew, JAVA_HOME = sdkman).
+# Non-interactive shells get Java via ~/.zshenv.
+
+
+[[ -f "$HOME/.local/bin/env" ]] && . "$HOME/.local/bin/env"
+
+# Machine-specific settings and work credentials stay out of the public repo
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
