@@ -6,7 +6,7 @@
 -- Claude can open and mark code here and read what is shown; `:ClaudeAsk`
 -- queues a question that the mod collects on its next poll.
 --
--- Keys (Space i): a ask · p places · c changes · r review · x clear marks
+-- Keys (Space i): a ask · p places · c changes · r review · x clear marks · l pick session
 -- =============================================================================
 
 local M = {}
@@ -23,6 +23,8 @@ local max_note = 80
 local session
 -- An owner that has not called for this long (it polls every second) is gone, and the next session may claim.
 local stale_ms = 5000
+-- Every session that called recently, owner or not, so Space i l can offer them: id -> { label, base, seen }
+local candidates = {}
 -- What Claude opened: { path, line, end_line, note }, newest last
 local places = {}
 local qf_id
@@ -165,6 +167,12 @@ local function claim(req)
 		return false, "No Claude session given"
 	end
 	local now = vim.uv.now()
+	local known = candidates[req.session]
+	candidates[req.session] = {
+		label = type(req.label) == "string" and req.label or (known and known.label) or req.session:sub(1, 8),
+		base = req.base,
+		seen = now,
+	}
 	local is_owner = session and session.id == req.session
 	local is_launcher = vim.tbl_contains(launchers, req.session)
 	local is_free = not session or now - session.seen >= stale_ms
@@ -179,9 +187,38 @@ local function claim(req)
 	session = { id = req.session, base = req.base, label = label, seen = now, forced = forced }
 	if is_new then
 		vim.cmd.redrawstatus()
-		notify("Linked to Claude session " .. label)
+		notify(("Linked to Claude session %s. Space i l switches."):format(label))
 	end
 	return true
+end
+
+-- Space i l: the person picks which running Claude session this Neovim belongs to.
+function M.pick()
+	local now = vim.uv.now()
+	local choices = {}
+	for id, candidate in pairs(candidates) do
+		if now - candidate.seen < stale_ms then
+			choices[#choices + 1] = vim.tbl_extend("force", candidate, { id = id })
+		end
+	end
+	if #choices == 0 then
+		notify("No Claude session has found this Neovim yet. Run /code in the session you want.", vim.log.levels.WARN)
+		return
+	end
+	table.sort(choices, function(a, b) return a.label < b.label end)
+	vim.ui.select(choices, {
+		prompt = "Link Neovim to Claude session",
+		format_item = function(choice)
+			return (session and session.id == choice.id and "● " or "  ") .. choice.label
+		end,
+	}, function(choice)
+		if not choice then
+			return
+		end
+		session = { id = choice.id, base = choice.base, label = choice.label, seen = vim.uv.now(), forced = true }
+		vim.cmd.redrawstatus()
+		notify("Linked to Claude session " .. choice.label)
+	end)
 end
 
 function ops.link()
@@ -423,6 +460,7 @@ function M.setup()
 	vim.api.nvim_create_user_command("ClaudeChanges", M.changes, { desc = "Show the changes made in this Claude session" })
 	vim.api.nvim_create_user_command("ClaudeReview", M.review, { desc = "Review a pull request" })
 	vim.api.nvim_create_user_command("ClaudeClear", M.clear, { desc = "Clear Claude's marks and places" })
+	vim.api.nvim_create_user_command("ClaudeLink", M.pick, { desc = "Link Neovim to a Claude session" })
 
 	local map = vim.keymap.set
 	map("n", "<leader>ia", "<cmd>ClaudeAsk<cr>", { desc = "Ask Claude about this line" })
@@ -431,6 +469,7 @@ function M.setup()
 	map("n", "<leader>ic", M.changes, { desc = "Changes this session" })
 	map("n", "<leader>ir", M.review, { desc = "Review a pull request" })
 	map("n", "<leader>ix", M.clear, { desc = "Clear Claude's marks" })
+	map("n", "<leader>il", M.pick, { desc = "Link to a Claude session" })
 end
 
 return M
