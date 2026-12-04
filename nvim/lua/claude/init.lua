@@ -18,8 +18,11 @@ local max_places = 50
 local max_selection_lines = 200
 local max_note = 80
 
--- Set by the mod's `link` call: { id = <session id>, base = <commit the session started from> }
+-- The one Claude Code session this Neovim belongs to:
+-- { id, base = <commit the session started from>, label, seen = <loop time of its last call> }
 local session
+-- An owner that has not called for this long (it polls every second) is gone, and the next session may claim.
+local stale_ms = 5000
 -- What Claude opened: { path, line, end_line, note }, newest last
 local places = {}
 local qf_id
@@ -51,6 +54,8 @@ local function register()
 		cwd = vim.fn.getcwd(),
 		pid = vim.fn.getpid(),
 		started = os.time(),
+		-- Set in terminals the Claude desktop app opens: the sessions whose panel started this Neovim.
+		launched_by = vim.env.CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS,
 	})
 end
 
@@ -150,16 +155,36 @@ end
 
 local ops = {}
 
-local function set_session(req)
-	if type(req.session) ~= "string" or (session and session.id == req.session and session.base == req.base) then
-		return
+-- Sessions whose terminal panel started this Neovim (the desktop app sets the variable in its terminals).
+local launchers = vim.split(vim.env.CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS or "", ",", { trimempty = true })
+
+-- Several Claude sessions may find this Neovim. The first keeps it while it runs, the session whose
+-- terminal started it takes it from one that only found it, and `force` (/code) takes it from anyone.
+local function claim(req)
+	if type(req.session) ~= "string" then
+		return false, "No Claude session given"
 	end
-	session = { id = req.session, base = req.base }
-	vim.cmd.redrawstatus()
+	local now = vim.uv.now()
+	local is_owner = session and session.id == req.session
+	local is_launcher = vim.tbl_contains(launchers, req.session)
+	local is_free = not session or now - session.seen >= stale_ms
+	if not (is_owner or is_free or req.force or (is_launcher and not session.forced)) then
+		return false, ("Neovim is linked to another Claude session (%s)"):format(session.label)
+	end
+	local is_new = not session or session.id ~= req.session
+	local label = type(req.label) == "string" and req.label
+		or (not is_new and session.label)
+		or req.session:sub(1, 8)
+	local forced = req.force == true or (not is_new and session.forced) or false
+	session = { id = req.session, base = req.base, label = label, seen = now, forced = forced }
+	if is_new then
+		vim.cmd.redrawstatus()
+		notify("Linked to Claude session " .. label)
+	end
+	return true
 end
 
-function ops.link(req)
-	set_session(req)
+function ops.link()
 	return { ok = true, server = vim.v.servername, cwd = vim.fn.getcwd() }
 end
 
@@ -251,9 +276,7 @@ function ops.state()
 end
 
 -- The mod's regular call: what is shown now, plus the questions queued since the last poll.
--- It carries the link too, so a reloaded module is linked again within a second.
-function ops.poll(req)
-	set_session(req)
+function ops.poll()
 	local taken = asks
 	asks = {}
 	local answer = state()
@@ -275,12 +298,16 @@ function M.rpc(raw)
 	if type(req) ~= "table" or not ops[req.op] then
 		return vim.json.encode({ error = "Unknown request" })
 	end
+	local is_owner, reason = claim(req)
+	if not is_owner then
+		return vim.json.encode({ error = reason, busy = true })
+	end
 	local done, result = pcall(ops[req.op], req)
 	return vim.json.encode(done and result or { error = tostring(result) })
 end
 
 function M.status()
-	return session and "◆ Claude" or ""
+	return session and ("◆ Claude: " .. session.label) or ""
 end
 
 function M.ask(opts)
