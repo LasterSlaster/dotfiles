@@ -10,7 +10,7 @@ local not_vscode = function() return not vim.g.vscode end
 
 return {
   {
-    "sindrets/diffview.nvim",
+    "dlyongemallo/diffview.nvim",
     cond = not_vscode,
     cmd  = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory" },
   },

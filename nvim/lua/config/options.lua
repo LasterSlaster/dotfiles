@@ -139,6 +139,13 @@ vim.diagnostic.config({
   severity_sort    = true,            -- errors above warnings in lists/floats
   underline        = { severity = vim.diagnostic.severity.ERROR },
   float            = { border = "rounded", source = "if_many" },
-  jump             = { float = true }, -- auto-open float when jumping with [d/]d
+  -- auto-open the float when jumping with [d/]d (jump.float is deprecated in 0.12)
+  jump             = {
+    on_jump = function(diagnostic, bufnr)
+      if diagnostic then
+        vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+      end
+    end,
+  },
   virtual_text     = { severity = { min = vim.diagnostic.severity.WARN } },
 })

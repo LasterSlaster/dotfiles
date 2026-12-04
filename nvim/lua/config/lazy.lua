@@ -32,6 +32,9 @@ require("lazy").setup({
     version = false, -- always use the latest commit, not a tagged version
   },
 
+  -- No plugin here needs luarocks; this also silences its checkhealth error.
+  rocks = { enabled = false },
+
   ui = {
     icons = (not vim.g.have_nerd_font) and require("config.icons").plain(require("lazy.core.config").defaults.ui.icons) or nil,
   },

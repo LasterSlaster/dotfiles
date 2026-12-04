@@ -111,7 +111,7 @@ return {
 	-- mini.icons — icon provider (load early; provides nvim-web-devicons shim)
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.icons",
+		"nvim-mini/mini.icons",
 		version = "*",
 		lazy = false,
 		priority = 1000,
@@ -128,7 +128,7 @@ return {
 	-- mini.pairs — smart auto-pairs  (replaces coc-pairs)
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.pairs",
+		"nvim-mini/mini.pairs",
 		version = "*",
 		event = "InsertEnter",
 		opts = {},
@@ -140,7 +140,7 @@ return {
 	--   at / it   HTML / JSX tag       ab / ib  any bracket
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.ai",
+		"nvim-mini/mini.ai",
 		version = "*",
 		event = "VeryLazy",
 		opts = { n_lines = 500 },
@@ -152,7 +152,7 @@ return {
 	--   gA   start with preview
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.align",
+		"nvim-mini/mini.align",
 		version = "*",
 		event = "VeryLazy",
 		opts = {},
@@ -163,7 +163,7 @@ return {
 	-- Scroll animations apply to <C-d>, <C-u>, <C-f>, <C-b> etc.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.animate",
+		"nvim-mini/mini.animate",
 		cond = not_vscode,
 		version = "*",
 		event = "VeryLazy",
@@ -202,7 +202,7 @@ return {
 	--   <script> inside .vue → //       not <!-- -->
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.comment",
+		"nvim-mini/mini.comment",
 		version = "*",
 		event = "VeryLazy",
 		-- nvim-treesitter is NOT listed here to avoid overriding its
@@ -234,7 +234,7 @@ return {
 	-- Complements LSP document-highlight (which is semantic); this works always.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.cursorword",
+		"nvim-mini/mini.cursorword",
 		cond = not_vscode,
 		version = "*",
 		event = { "BufReadPost", "BufNewFile" },
@@ -246,7 +246,7 @@ return {
 	-- Used here for: inline hex colour preview (replaces ap/vim-css-color)
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.hipatterns",
+		"nvim-mini/mini.hipatterns",
 		cond = not_vscode,
 		version = "*",
 		event = { "BufReadPost", "BufNewFile" },
@@ -266,7 +266,7 @@ return {
 	-- The scope line animates in from the current cursor position.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.indentscope",
+		"nvim-mini/mini.indentscope",
 		cond = not_vscode,
 		version = "*",
 		event = { "BufReadPost", "BufNewFile" },
@@ -306,7 +306,7 @@ return {
 	--               <M-h> / <M-l>    move current line left / right
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.move",
+		"nvim-mini/mini.move",
 		version = "*",
 		event = "VeryLazy",
 		opts = {
@@ -331,7 +331,7 @@ return {
 	-- Messages from lazy.nvim, LSP, etc. will appear as dismissable floats.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.notify",
+		"nvim-mini/mini.notify",
 		cond = not_vscode,
 		version = "*",
 		lazy = false, -- must override vim.notify before any plugin can use it
@@ -359,7 +359,7 @@ return {
 	-- mini.starter lists available sessions automatically.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.sessions",
+		"nvim-mini/mini.sessions",
 		cond = not_vscode,
 		version = "*",
 		lazy = false,
@@ -383,11 +383,11 @@ return {
 	--   Commands          (Lazy, Mason, help …)
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.starter",
+		"nvim-mini/mini.starter",
 		cond = not_vscode,
 		version = "*",
 		lazy = false,
-		dependencies = { "echasnovski/mini.sessions" },
+		dependencies = { "nvim-mini/mini.sessions" },
 		config = function()
 			local starter = require("mini.starter")
 
@@ -493,7 +493,7 @@ return {
 	--   [mode] [branch  diff  diagnostics] <filename●> = [fileinfo] [search loc]
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.statusline",
+		"nvim-mini/mini.statusline",
 		cond = not_vscode,
 		version = "*",
 		lazy = false,
@@ -569,7 +569,7 @@ return {
 	--   gsh                highlight surrounding
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.surround",
+		"nvim-mini/mini.surround",
 		version = "*",
 		event = "VeryLazy",
 		opts = {
@@ -595,7 +595,7 @@ return {
 	-- No extra keymaps needed: <a-o>/<a-i> for buffer cycling still work.
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.tabline",
+		"nvim-mini/mini.tabline",
 		cond = not_vscode,
 		version = "*",
 		lazy = false, -- must set tabline immediately
@@ -611,7 +611,7 @@ return {
 	--   <leader>tw   trim all trailing whitespace in the buffer
 	-- --------------------------------------------------------------------------
 	{
-		"echasnovski/mini.trailspace",
+		"nvim-mini/mini.trailspace",
 		cond = not_vscode,
 		version = "*",
 		event = { "BufReadPost", "BufNewFile" },

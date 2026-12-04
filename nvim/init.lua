@@ -12,6 +12,9 @@ vim.g.have_nerd_font = require("config.icons").nerd
 
 -- Disable unused providers to suppress :checkhealth warnings
 vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
+vim.g.loaded_node_provider = 0
+vim.g.loaded_python3_provider = 0
 
 -- Bootstrap lazy.nvim and load all plugin specs from lua/plugins/
 require("config.lazy")
