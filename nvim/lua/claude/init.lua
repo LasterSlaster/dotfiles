@@ -341,7 +341,13 @@ function M.changes()
 		lib.dispose_view(view)
 	end
 	local layout = vim.o.columns < 140 and "diff2_vertical" or "diff2_horizontal"
-	diffview.setup({ view = { default = { layout = layout }, file_history = { layout = layout } } })
+	local plain = not require("config.icons").nerd
+	diffview.setup({
+		view = { default = { layout = layout }, file_history = { layout = layout } },
+		use_icons = not plain,
+		icons = plain and { folder_closed = "▸", folder_open = "▾" } or nil,
+		signs = plain and { fold_closed = "▸", fold_open = "▾", done = "✓" } or nil,
+	})
 	local base = session and session.base
 	vim.cmd("DiffviewOpen " .. (base or "HEAD"))
 	if not base then

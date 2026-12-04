@@ -50,8 +50,13 @@ return {
     event = "VeryLazy",
     config = function()
       local wk = require("which-key")
+      local icons = require("config.icons")
       wk.setup({
         delay = 500,  -- ms before the popup appears
+        icons = {
+          mappings = icons.nerd,
+          keys = icons.nerd and {} or icons.which_key_keys,
+        },
       })
 
       -- Define label groups so the popup is more descriptive

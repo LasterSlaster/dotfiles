@@ -6,9 +6,9 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
--- The Claude desktop app's terminal panel draws with a font that has no Nerd
--- Font glyphs, so icons there fall back to plain characters.
-vim.g.have_nerd_font = vim.env.TERM_PROGRAM ~= "claude-desktop"
+-- Icons fall back to plain characters where the font has no Nerd Font glyphs
+-- (the Claude desktop terminal panel): see lua/config/icons.lua
+vim.g.have_nerd_font = require("config.icons").nerd
 
 -- Disable unused providers to suppress :checkhealth warnings
 vim.g.loaded_perl_provider = 0

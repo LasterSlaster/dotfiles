@@ -32,6 +32,10 @@ require("lazy").setup({
     version = false, -- always use the latest commit, not a tagged version
   },
 
+  ui = {
+    icons = (not vim.g.have_nerd_font) and require("config.icons").plain(require("lazy.core.config").defaults.ui.icons) or nil,
+  },
+
   install = {
     -- Fallback colorschemes used while plugins are being installed
     colorscheme = { "rose-pine", "habamax" },

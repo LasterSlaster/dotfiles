@@ -19,6 +19,18 @@ return {
     cond         = not_vscode,
     cmd          = "Octo",
     dependencies = { "nvim-lua/plenary.nvim", "ibhagwan/fzf-lua" },
-    opts         = { picker = "fzf-lua", enable_builtin = true },
+    opts = function()
+      local icons = require("config.icons")
+      local opts = icons.nerd and {} or icons.plain(require("octo.config").get_default_values())
+      return vim.tbl_deep_extend("force", opts, { picker = "fzf-lua", enable_builtin = true })
+    end,
+  },
+  {
+    "ibhagwan/fzf-lua",
+    lazy = true,
+    opts = function()
+      local nerd = require("config.icons").nerd
+      return { defaults = { file_icons = nerd, git_icons = nerd } }
+    end,
   },
 }
