@@ -162,17 +162,21 @@ local launchers = vim.split(vim.env.CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS or "", "
 
 -- Several Claude sessions may find this Neovim. The first keeps it while it runs, the session whose
 -- terminal started it takes it from one that only found it, and `force` (/code) takes it from anyone.
-local function claim(req)
-	if type(req.session) ~= "string" then
-		return false, "No Claude session given"
-	end
-	local now = vim.uv.now()
+local function note_candidate(req, now)
 	local known = candidates[req.session]
 	candidates[req.session] = {
 		label = type(req.label) == "string" and req.label or (known and known.label) or req.session:sub(1, 8),
 		base = req.base,
 		seen = now,
 	}
+end
+
+local function claim(req)
+	if type(req.session) ~= "string" then
+		return false, "No Claude session given"
+	end
+	local now = vim.uv.now()
+	note_candidate(req, now)
 	local is_owner = session and session.id == req.session
 	local is_launcher = vim.tbl_contains(launchers, req.session)
 	local is_free = not session or now - session.seen >= stale_ms
@@ -197,7 +201,7 @@ function M.pick()
 	local now = vim.uv.now()
 	local choices = {}
 	for id, candidate in pairs(candidates) do
-		if now - candidate.seen < stale_ms then
+		if now - candidate.seen < 2 * stale_ms then
 			choices[#choices + 1] = vim.tbl_extend("force", candidate, { id = id })
 		end
 	end
@@ -331,6 +335,11 @@ function M.rpc(raw)
 	local ok, req = pcall(vim.json.decode, raw)
 	if not ok then
 		return vim.json.encode({ error = "Bad JSON: " .. tostring(req) })
+	end
+	if type(req) == "table" and req.op == "hello" and type(req.session) == "string" then
+		-- A session linked elsewhere announces itself so Space i l can offer it; `picked` tells it to move here.
+		note_candidate(req, vim.uv.now())
+		return vim.json.encode({ ok = true, picked = session ~= nil and session.id == req.session })
 	end
 	if type(req) ~= "table" or not ops[req.op] then
 		return vim.json.encode({ error = "Unknown request" })
