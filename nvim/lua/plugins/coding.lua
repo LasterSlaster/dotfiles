@@ -83,17 +83,6 @@ return {
   },
 
   -- --------------------------------------------------------------------------
-  -- Cheat.sh integration — look up snippets from the command line
-  -- <leader>KB  search for explanation of last error
-  -- <leader>KE  search for error message
-  -- :HowIn javascript  search for JS version of current line
-  -- --------------------------------------------------------------------------
-  {
-    "dbeniamine/cheat.sh-vim",
-    event = "VeryLazy",
-  },
-
-  -- --------------------------------------------------------------------------
   -- Yank ring — keeps a history of yanks; ]p / [p cycle through them
   -- Replaces coc-yank.  Yank highlighting is handled by the TextYankPost
   -- autocmd in lua/config/autocmds.lua (Neovim built-in).

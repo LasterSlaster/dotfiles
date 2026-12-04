@@ -25,12 +25,5 @@ return {
       return vim.tbl_deep_extend("force", opts, { picker = "fzf-lua", enable_builtin = true })
     end,
   },
-  {
-    "ibhagwan/fzf-lua",
-    lazy = true,
-    opts = function()
-      local nerd = require("config.icons").nerd
-      return { defaults = { file_icons = nerd, git_icons = nerd } }
-    end,
-  },
+
 }

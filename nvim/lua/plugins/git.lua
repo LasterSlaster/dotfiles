@@ -15,8 +15,9 @@ return {
     "tpope/vim-fugitive",
     cond  = not_vscode,
     event = "VeryLazy",
-    -- Keymaps are set in tools.lua alongside fzf-checkout since they share
-    -- the <leader>g prefix
+    keys  = {
+      { "<leader>gs", "<cmd>G<cr>", desc = "Git status (fugitive)" },
+    },
   },
 
   -- --------------------------------------------------------------------------
@@ -34,7 +35,7 @@ return {
 
   -- --------------------------------------------------------------------------
   -- git-worktree — create, switch, and delete git worktrees
-  -- Uses a custom fzf picker since this config does not use Telescope.
+  -- Uses an fzf-lua picker over `git worktree list`.
   --
   -- Keymaps:
   --   <leader>gws   switch worktree (fzf picker)
@@ -49,22 +50,22 @@ return {
     config       = function()
       require("git-worktree").setup()
 
-      -- Helper: show a fzf picker over all current worktrees and call action(path)
+      -- Helper: pick one of the current worktrees with fzf-lua and call action(path)
       local function pick_worktree(prompt, action)
         local lines = vim.fn.systemlist("git worktree list")
         if vim.v.shell_error ~= 0 or #lines == 0 then
           vim.notify("git worktree list failed (not a git repo?)", vim.log.levels.WARN)
           return
         end
-        vim.fn["fzf#run"](vim.fn["fzf#wrap"]({
-          source  = lines,
-          options = "--no-preview --prompt='" .. prompt .. "> '",
-          sink    = function(line)
-            -- first field is the absolute path
-            local path = vim.split(line, "%s+")[1]
-            action(path)
-          end,
-        }))
+        require("fzf-lua").fzf_exec(lines, {
+          prompt  = prompt .. "> ",
+          actions = {
+            ["default"] = function(selected)
+              -- first field is the absolute path
+              action(vim.split(selected[1], "%s+")[1])
+            end,
+          },
+        })
       end
 
       local wt  = require("git-worktree")

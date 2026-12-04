@@ -1,8 +1,8 @@
 -- =============================================================================
 -- lua/plugins/tools.lua — Productivity / tool plugins
 -- =============================================================================
--- fzf, terminal (toggleterm), undotree, window management, CSS colours.
--- All disabled in VSCode except cheat.sh (which lives in coding.lua).
+-- fzf-lua, terminal (toggleterm), undotree, window management, CSS colours.
+-- All disabled in VSCode.
 -- =============================================================================
 
 local not_vscode = function() return not vim.g.vscode end
@@ -10,110 +10,56 @@ local not_vscode = function() return not vim.g.vscode end
 return {
 
   -- --------------------------------------------------------------------------
-  -- fzf — fuzzy file / text search
+  -- fzf-lua — fuzzy pickers for files, text, buffers and git (uses the fzf binary)
   -- Bindings:
-  --   <C-p>       fuzzy file search (Files)
-  --   <leader>s   ripgrep project search (Rg)
-  --   <leader>b   open buffer list
-  --   <leader>/   search lines in current buffer
-  --   <leader>H   file history
-  --   <leader>gc  git branch checkout (fzf-checkout)
-  --   <leader>gs  git status (fugitive :G)
-  --   <leader>gb  git branch list
+  --   <C-p>        find files
+  --   <leader>s    live ripgrep search in the project
+  --   <leader>b    buffer list
+  --   <leader>/    search lines in current buffer
+  --   <leader>H    recently opened files
+  --   <leader>gc   git branches: enter checks out, ctrl-x deletes
+  --   <leader>gb   same branch picker
+  --   <C-x><C-f>   path completion (insert mode)
   -- --------------------------------------------------------------------------
   {
-    "junegunn/fzf",
-    cond  = not_vscode,
-    build = "./install --bin",  -- installs the fzf binary without shell integrations
-  },
-  {
-    "junegunn/fzf.vim",
-    cond         = not_vscode,
-    event        = "VeryLazy",
-    dependencies = { "junegunn/fzf" },
-    config       = function()
-      -- Floating window layout
-      vim.g.fzf_layout = { window = { width = 0.9, height = 0.9 } }
-
-      vim.env.FZF_DEFAULT_OPTS =
-        "--ansi --preview-window 'right:60%' --layout reverse --margin=1,4 " ..
-        "--preview 'bat --color=always --style=header,grid --line-range :300 {}'"
-
-      -- Prefer fd → rg → ag for listing files
-      if vim.fn.executable("fd") == 1 then
-        vim.env.FZF_DEFAULT_COMMAND =
-          "fd --type f --hidden --follow --exclude .git --exclude .idea"
-      elseif vim.fn.executable("rg") == 1 then
-        vim.env.FZF_DEFAULT_COMMAND =
-          "rg --files --hidden --follow --glob '!.git' --glob '!.idea'"
-      else
-        vim.env.FZF_DEFAULT_COMMAND =
-          'ag --hidden --ignore=.git --ignore=.idea -g ""'
-      end
-
-      -- Custom commands that add ripgrep / git grep support to fzf.vim
-      vim.cmd([[
-        command! -bang -nargs=? -complete=dir Files
-          \ call fzf#vim#files(<q-args>,
-          \   fzf#vim#with_preview({'options': ['--layout=reverse', '--info=inline']}),
-          \   <bang>0)
-
-        command! -bang -nargs=* GGrep
-          \ call fzf#vim#grep(
-          \   'git grep --line-number -- '.shellescape(<q-args>), 0,
-          \   fzf#vim#with_preview({'dir': systemlist('git rev-parse --show-toplevel')[0]}),
-          \   <bang>0)
-
-        command! -bang -nargs=* Rg
-          \ call fzf#vim#grep(
-          \   'rg --column --hidden --line-number --no-heading --color=always --smart-case -- '
-          \   .shellescape(<q-args>), 1,
-          \   fzf#vim#with_preview({'options': '--delimiter : --nth 4..'}),
-          \   <bang>0)
-      ]])
-
-      local map = vim.keymap.set
-
-      -- File / project search
-      map("n", "<C-p>",      "<esc>:Files<CR>",   { silent = true, desc = "Find files (fzf)" })
-      map("n", "<leader>s",  ":Rg<CR>",            { desc = "Project search (Rg)" })
-      map("n", "<leader>/",  ":BLines<CR>",         { desc = "Search buffer lines" })
-      map("n", "<leader>b",  ":Buffers<CR>",        { desc = "Buffer list" })
-      map("n", "<leader>H",  ":History<CR>",        { desc = "File history" })
-
-      -- Git helpers
-      map("n", "<leader>gs", ":G<CR>",              { desc = "Git status (fugitive)" })
-
-      -- Path completion in insert mode
-      map("i", "<c-x><c-f>",
-        "fzf#vim#complete#path(fzf#wrap({'dir': expand('%:p:h')}))",
-        { expr = true, desc = "Path completion (fzf)" })
-
-      -- In a Neovim terminal inside fzf, Esc should exit the terminal, not
-      -- send escape to fzf (which would close the popup unintentionally).
+    "ibhagwan/fzf-lua",
+    cond = not_vscode,
+    cmd  = "FzfLua",
+    keys = {
+      { "<C-p>",      function() require("fzf-lua").files() end,         desc = "Find files" },
+      { "<leader>s",  function() require("fzf-lua").live_grep() end,     desc = "Project search (rg)" },
+      { "<leader>/",  function() require("fzf-lua").blines() end,        desc = "Search buffer lines" },
+      { "<leader>b",  function() require("fzf-lua").buffers() end,       desc = "Buffer list" },
+      { "<leader>H",  function() require("fzf-lua").oldfiles() end,      desc = "File history" },
+      { "<leader>gc", function() require("fzf-lua").git_branches() end,  desc = "Git checkout branch" },
+      { "<leader>gb", function() require("fzf-lua").git_branches() end,  desc = "Git branches" },
+      { "<c-x><c-f>", function() require("fzf-lua").complete_path() end, mode = "i", desc = "Path completion" },
+    },
+    opts = function()
+      local nerd = require("config.icons").nerd
+      return {
+        winopts  = { width = 0.9, height = 0.9, preview = { layout = "flex", flip_columns = 140 } },
+        defaults = { file_icons = nerd, git_icons = nerd },
+        files    = { fd_opts = "--color=never --type f --hidden --follow --exclude .git --exclude .idea" },
+        grep     = { rg_opts = "--column --line-number --no-heading --color=always --smart-case --hidden --glob '!.git' --max-columns=4096 -e" },
+      }
+    end,
+    init = function()
+      -- Esc leaves terminal mode in :terminal buffers, but fzf-lua's own terminal keeps Esc to close the picker.
       vim.api.nvim_create_autocmd("TermOpen", {
-        pattern  = "*",
-        command  = "tmap <buffer> <Esc> <C-\\><C-n>",
-        desc     = "Esc exits terminal mode",
+        callback = function(args)
+          vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { buffer = args.buf, desc = "Esc exits terminal mode" })
+        end,
+        desc = "Esc exits terminal mode",
       })
+      -- fzf-lua sets its filetype after TermOpen, so the mapping is taken back here.
       vim.api.nvim_create_autocmd("FileType", {
         pattern  = "fzf",
-        command  = "tunmap <buffer> <Esc>",
-        desc     = "Restore Esc inside fzf",
+        callback = function(args)
+          pcall(vim.keymap.del, "t", "<Esc>", { buffer = args.buf })
+        end,
+        desc = "Esc closes fzf-lua",
       })
-    end,
-  },
-
-  -- fzf-based git branch checkout
-  {
-    "stsewd/fzf-checkout.vim",
-    cond         = not_vscode,
-    event        = "VeryLazy",
-    dependencies = { "junegunn/fzf.vim" },
-    config       = function()
-      local map = vim.keymap.set
-      map("n", "<leader>gc", ":GCheckout<CR>", { desc = "Git checkout (fzf)" })
-      map("n", "<leader>gb", ":GBranches<CR>", { desc = "Git branches (fzf)" })
     end,
   },
 

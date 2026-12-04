@@ -143,7 +143,7 @@ return {
 	-- :Mason to open; :MasonUpdate to upgrade all installed tools
 	-- --------------------------------------------------------------------------
 	{
-		"williamboman/mason.nvim",
+		"mason-org/mason.nvim",
 		cond = not_vscode,
 		cmd = { "Mason", "MasonUpdate", "MasonInstall" },
 		build = ":MasonUpdate",
@@ -155,9 +155,9 @@ return {
 	-- automatic_enable = true replaces the old handlers / setup() bridge
 	-- --------------------------------------------------------------------------
 	{
-		"williamboman/mason-lspconfig.nvim",
+		"mason-org/mason-lspconfig.nvim",
 		cond = not_vscode,
-		dependencies = { "williamboman/mason.nvim" },
+		dependencies = { "mason-org/mason.nvim" },
 		opts = {
 			ensure_installed = {
 				"html", -- HTML
@@ -192,7 +192,7 @@ return {
 		-- so that vim.lsp.enable() can resolve the server definitions.
 		priority = 100,
 		dependencies = {
-			"williamboman/mason-lspconfig.nvim",
+			"mason-org/mason-lspconfig.nvim",
 			"saghen/blink.cmp",
 		},
 		config = function()
