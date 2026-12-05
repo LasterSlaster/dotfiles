@@ -29,6 +29,8 @@ local candidates = {}
 -- A new Neovim waits this long for the sessions that find it, then takes the one the person used last.
 local born = vim.uv.now()
 local choose_ms = 4000
+-- Sessions that moved to another Neovim; the automatic choice skips them until the person picks one.
+local declined = {}
 -- What Claude opened: { path, line, end_line, note }, newest last
 local places = {}
 local qf_id
@@ -180,7 +182,7 @@ end
 local function best_candidate(now)
 	local best
 	for id, candidate in pairs(candidates) do
-		if now - candidate.seen < 2 * stale_ms then
+		if now - candidate.seen < 2 * stale_ms and not declined[id] then
 			local score = vim.tbl_contains(launchers, id) and math.huge or candidate.active_at
 			if not best or score > best.score then
 				best = { id = id, score = score, candidate = candidate }
@@ -203,7 +205,7 @@ local function claim(req)
 		local best = best_candidate(now)
 		if best and best.id ~= req.session then
 			-- The chosen session may be linked elsewhere; its next hello answers `picked`.
-			session = { id = best.id, base = best.candidate.base, label = best.candidate.label, seen = now, forced = false }
+			session = { id = best.id, base = best.candidate.base, label = best.candidate.label, seen = now, forced = false, pending = true }
 			vim.cmd.redrawstatus()
 			notify(("Linked to Claude session %s. Space i l switches."):format(session.label))
 		end
@@ -250,7 +252,8 @@ function M.pick()
 		if not choice then
 			return
 		end
-		session = { id = choice.id, base = choice.base, label = choice.label, seen = vim.uv.now(), forced = true }
+		declined[choice.id] = nil
+		session = { id = choice.id, base = choice.base, label = choice.label, seen = vim.uv.now(), forced = true, pending = true }
 		vim.cmd.redrawstatus()
 		notify("Linked to Claude session " .. choice.label)
 	end)
@@ -371,8 +374,27 @@ function M.rpc(raw)
 		-- A session linked elsewhere announces itself so Space i l can offer it; `picked` tells it to move here.
 		local now = vim.uv.now()
 		note_candidate(req, now)
-		if not session and now - born >= choose_ms then
+		if req.decline then
+			-- The session stays with a newer Neovim; skip it from now on unless the person picks it.
+			declined[req.session] = true
+			if session and session.id == req.session then
+				session = nil
+				vim.cmd.redrawstatus()
+			end
+			return vim.json.encode({ ok = true, picked = false })
+		end
+		if session and session.id == req.session and not session.pending then
+			-- Sessions say hello only to Neovims they are not linked to: the owner moved to another Neovim.
+			declined[req.session] = true
+			session = nil
+			vim.cmd.redrawstatus()
+		end
+		if not session and now - born >= choose_ms and not declined[req.session] then
 			claim({ session = req.session, label = req.label, base = req.base, active_at = req.active_at })
+			-- A session that only says hello is linked elsewhere; it moves here when this answers `picked`.
+			if session and session.id == req.session then
+				session.pending = true
+			end
 		end
 		return vim.json.encode({ ok = true, picked = session ~= nil and session.id == req.session })
 	end

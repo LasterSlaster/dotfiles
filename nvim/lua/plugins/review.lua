@@ -22,7 +22,12 @@ return {
     opts = function()
       local icons = require("config.icons")
       local opts = icons.nerd and {} or icons.plain(require("octo.config").get_default_values())
-      return vim.tbl_deep_extend("force", opts, { picker = "fzf-lua", enable_builtin = true })
+      return vim.tbl_deep_extend("force", opts, {
+        picker = "fzf-lua",
+        enable_builtin = true,
+        -- Remotes like git@github-lasterslaster:… use per-account SSH host aliases for github.com.
+        ssh_aliases = { ["github%-[%w_-]+"] = "github.com" },
+      })
     end,
   },
 
