@@ -43,6 +43,7 @@ return {
   -- --------------------------------------------------------------------------
   -- Which-key: show pending keybinding hints after <leader>
   -- Lua-native v3 replacement for liuchengxu/vim-which-key
+  -- Space ? lists the keys of the current buffer (octo, diffview, quickfix…)
   -- --------------------------------------------------------------------------
   {
     "folke/which-key.nvim",
@@ -59,13 +60,8 @@ return {
         },
       })
 
-      -- Define label groups so the popup is more descriptive
-      wk.add({
-        { "<leader>c",  group = "code" },     -- LSP: diagnostics, outline, symbols
-        { "<leader>g",  group = "git" },
-        { "<leader>gh", group = "git hunk" },
-        { "<leader>i",  group = "claude" },
-      })
+      -- Group names that follow the buffer (octo, diffview), and Space ? for this buffer's keys
+      require("config.keyhelp").setup()
     end,
   },
 }
