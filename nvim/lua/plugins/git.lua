@@ -9,7 +9,6 @@ return {
   -- --------------------------------------------------------------------------
   -- Fugitive — the definitive Git plugin for Vim
   -- :G / :Git for the status window
-  -- :GV for the commit browser (provided by gv.vim below)
   -- --------------------------------------------------------------------------
   {
     "tpope/vim-fugitive",
@@ -18,19 +17,6 @@ return {
     keys  = {
       { "<leader>gs", "<cmd>G<cr>", desc = "Git status (fugitive)" },
     },
-  },
-
-  -- --------------------------------------------------------------------------
-  -- GV — pretty git commit browser built on top of fugitive
-  -- :GV        browse commits
-  -- :GV!       commits for current file
-  -- :GV?       show revisions of current file (populates quickfix)
-  -- --------------------------------------------------------------------------
-  {
-    "junegunn/gv.vim",
-    cond         = not_vscode,
-    event        = "VeryLazy",
-    dependencies = { "tpope/vim-fugitive" },
   },
 
   -- --------------------------------------------------------------------------

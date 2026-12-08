@@ -7,8 +7,6 @@
 --   mini.ai          enhanced text objects (a/i variants for f, t, q, b …)
 --   mini.align       align text interactively  ga / gA
 --   mini.animate     smooth scroll + window open/close animations
---   mini.comment     code commenting  gcc / gc<motion>  (replaces Comment.nvim)
---   mini.cursorword  highlight all occurrences of the word under cursor
 --   mini.hipatterns  highlight hex colour codes inline
 --   mini.icons       icon provider (nvim-web-devicons shim)
 --   mini.indentscope animated indent-scope indicator
@@ -188,57 +186,6 @@ return {
 				close = { enable = true, timing = timing },
 			})
 		end,
-	},
-
-	-- --------------------------------------------------------------------------
-	-- mini.comment — code commenting  (replaces Comment.nvim; same keymaps)
-	--   gcc     toggle comment on current line
-	--   gc<motion> / gc in visual mode
-	--   gcap    toggle paragraph
-	--
-	-- nvim-ts-context-commentstring makes mini.comment treesitter-aware so it
-	-- picks the correct comment syntax inside embedded languages:
-	--   JSX inside .tsx      → {/* */}  not //
-	--   <script> inside .vue → //       not <!-- -->
-	-- --------------------------------------------------------------------------
-	{
-		"nvim-mini/mini.comment",
-		version = "*",
-		event = "VeryLazy",
-		-- nvim-treesitter is NOT listed here to avoid overriding its
-		-- cond = not_vscode guard; treesitter.lua owns that spec.
-		-- ts_context_commentstring is only needed (and loaded) in standalone Neovim.
-		dependencies = not vim.g.vscode and {
-			{
-				"JoosepAlviste/nvim-ts-context-commentstring",
-				-- Disable the built-in autocmd; mini.comment calls the function directly
-				opts = { enable_autocmd = false },
-			},
-		} or nil,
-		config = function()
-			local opts = {}
-			if not vim.g.vscode then
-				opts.options = {
-					custom_commentstring = function()
-						return require("ts_context_commentstring.internal").calculate_commentstring()
-							or vim.bo.commentstring
-					end,
-				}
-			end
-			require("mini.comment").setup(opts)
-		end,
-	},
-
-	-- --------------------------------------------------------------------------
-	-- mini.cursorword — dim / highlight all occurrences of word under cursor
-	-- Complements LSP document-highlight (which is semantic); this works always.
-	-- --------------------------------------------------------------------------
-	{
-		"nvim-mini/mini.cursorword",
-		cond = not_vscode,
-		version = "*",
-		event = { "BufReadPost", "BufNewFile" },
-		opts = { delay = 200 },
 	},
 
 	-- --------------------------------------------------------------------------

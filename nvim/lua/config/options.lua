@@ -45,6 +45,7 @@ opt.showmode       = false  -- lualine shows the mode already
 opt.showcmd        = true
 opt.scrolloff      = 8      -- keep 8 lines of context around cursor
 opt.signcolumn     = "yes"  -- always show sign column (prevents layout shifts)
+opt.winborder      = "rounded"  -- default border for every floating window
 opt.title          = true
 opt.linebreak      = true   -- wrap at word boundaries, not mid-word
 opt.breakindent    = true   -- wrapped lines continue at the same indent level
@@ -132,13 +133,13 @@ vim.g.netrw_liststyle     = 3     -- tree view
 vim.g.netrw_hide          = 0
 
 -- ----------------------------------------------------------------------------
--- Diagnostics (native Neovim — applies alongside coc.nvim's own diagnostics)
+-- Diagnostics
 -- ----------------------------------------------------------------------------
 vim.diagnostic.config({
   update_in_insert = false,           -- don't flash errors while typing
   severity_sort    = true,            -- errors above warnings in lists/floats
   underline        = { severity = vim.diagnostic.severity.ERROR },
-  float            = { border = "rounded", source = "if_many" },
+  float            = { source = "if_many" },
   -- auto-open the float when jumping with [d/]d (jump.float is deprecated in 0.12)
   jump             = {
     on_jump = function(diagnostic, bufnr)

@@ -1,5 +1,5 @@
 -- =============================================================================
--- lua/plugins/ui.lua — Colorschemes, statusline, start screen, which-key
+-- lua/plugins/ui.lua — Colorscheme, statusline, start screen, which-key
 -- =============================================================================
 -- All plugins here are disabled in VSCode (VSCode manages its own UI).
 -- =============================================================================
@@ -9,7 +9,7 @@ local not_vscode = function() return not vim.g.vscode end
 return {
 
   -- --------------------------------------------------------------------------
-  -- Colorschemes
+  -- Colorscheme
   -- --------------------------------------------------------------------------
   {
     "rose-pine/neovim",
@@ -23,9 +23,6 @@ return {
       -- vim.cmd("hi Normal guibg=NONE ctermbg=NONE")
     end,
   },
-  { "morhetz/gruvbox",            cond = not_vscode, lazy = true },
-  { "folke/tokyonight.nvim",      cond = not_vscode, lazy = true },
-  { "joshdick/onedark.vim",       cond = not_vscode, lazy = true },
 
   -- --------------------------------------------------------------------------
   -- nvim-numbertoggle — switches to absolute line numbers automatically when:

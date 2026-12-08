@@ -47,8 +47,6 @@ return {
     end,
   },
 
-  -- Comment.nvim → replaced by mini.comment  (gcc / gc<motion> — same keys)
-
   -- --------------------------------------------------------------------------
   -- Persistent text highlighting (up to 9 colour groups)
   -- Visual select, then <leader>h (highlight) / <leader>H (remove)

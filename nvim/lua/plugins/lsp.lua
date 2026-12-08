@@ -4,9 +4,7 @@
 -- mason.nvim          — LSP server installer (:Mason)
 -- nvim-lspconfig      — server definitions (lsp/*.lua files: cmd/filetypes/root_markers)
 -- blink.cmp           — completion engine (replaces coc completion)
--- LuaSnip             — snippet engine (replaces coc-snippets)
--- friendly-snippets   — snippet data (replaces honza/vim-snippets)
--- fidget.nvim         — LSP progress UI
+-- friendly-snippets   — snippet data, expanded by blink.cmp via vim.snippet
 -- flutter-tools.nvim  — Dart/Flutter LSP + device picker + hot reload
 --
 -- Server startup flow:
@@ -49,28 +47,13 @@ end
 return {
 
 	-- --------------------------------------------------------------------------
-	-- LuaSnip — snippet engine
-	-- --------------------------------------------------------------------------
-	{
-		"L3MON4D3/LuaSnip",
-		cond = not_vscode,
-		version = "v2.*",
-		build = "make install_jsregexp",
-		dependencies = { "rafamadriz/friendly-snippets" },
-		config = function()
-			-- Load VSCode-style snippets from friendly-snippets
-			require("luasnip.loaders.from_vscode").lazy_load()
-		end,
-	},
-
-	-- --------------------------------------------------------------------------
 	-- blink.cmp — fast, Lua-native completion engine
 	-- --------------------------------------------------------------------------
 	{
 		"saghen/blink.cmp",
 		cond = not_vscode,
 		version = "*",
-		dependencies = { "L3MON4D3/LuaSnip" },
+		dependencies = { "rafamadriz/friendly-snippets" },
 		opts = {
 			keymap = {
 				preset = "none",
@@ -91,7 +74,6 @@ return {
 			cmdline = {
 				sources = { "cmdline" },
 			},
-			snippets = { preset = "luasnip" },
 			signature = { enabled = true },
 			completion = {
 				documentation = {
@@ -104,16 +86,6 @@ return {
 				},
 			},
 		},
-	},
-
-	-- --------------------------------------------------------------------------
-	-- fidget.nvim — LSP progress spinner shown near the statusline
-	-- --------------------------------------------------------------------------
-	{
-		"j-hui/fidget.nvim",
-		cond = not_vscode,
-		event = "LspAttach",
-		opts = {},
 	},
 
 	-- --------------------------------------------------------------------------
@@ -260,8 +232,12 @@ return {
 					map("K", vim.lsp.buf.hover, "Show documentation")
 
 					-- Diagnostics navigation
-					map("[g", vim.diagnostic.goto_prev, "Previous diagnostic")
-					map("]g", vim.diagnostic.goto_next, "Next diagnostic")
+					map("[g", function()
+						vim.diagnostic.jump({ count = -1 })
+					end, "Previous diagnostic")
+					map("]g", function()
+						vim.diagnostic.jump({ count = 1 })
+					end, "Next diagnostic")
 
 					-- Refactoring
 					map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
@@ -296,7 +272,7 @@ return {
 
 					-- Document highlight: brighten all references to symbol under cursor
 					local client = vim.lsp.get_client_by_id(event.data.client_id)
-					if client and client.supports_method("textDocument/documentHighlight") then
+					if client and client:supports_method("textDocument/documentHighlight") then
 						local hl = vim.api.nvim_create_augroup("LspDocHighlight", { clear = false })
 						vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 							group = hl,
@@ -312,9 +288,8 @@ return {
 				end,
 			})
 
-			-- User command: format whole buffer via LSP
 			vim.api.nvim_create_user_command("Format", function()
-				vim.lsp.buf.format({ async = true })
+				require("conform").format({ async = true, lsp_format = "fallback" })
 			end, {})
 
 			-- User command: organise imports (Go / TypeScript)

@@ -261,7 +261,7 @@ These keymaps are active in any buffer where an LSP server has attached.
 | `<leader>ih` | Toggle inlay hints |
 
 User commands:
-- `:Format` — format whole buffer via LSP
+- `:Format` — format whole buffer (conform, LSP fallback)
 - `:OR` — organise imports (Go / TypeScript)
 
 ---
@@ -314,9 +314,8 @@ a `y/N` confirmation.
 Inline blame virtual text appears automatically at the end of the current line after 500 ms (always-on, no keypress required). Provided by gitsigns — no separate plugin needed.
 
 Commands:
-- `:GV` — commit browser (all commits)
-- `:GV!` — commits for current file
-- `:GV?` — revisions of current file → quickfix
+- `:DiffviewFileHistory` — commit browser (all commits)
+- `:DiffviewFileHistory %` — commits for current file
 
 ---
 
@@ -357,7 +356,7 @@ Examples: `ysiw"` wraps word in quotes, `cs"'` changes `"` to `'`, `ds(` removes
 
 ---
 
-### Commenting (mini.comment)
+### Commenting (built into Neovim)
 
 | Key | Action |
 |-----|--------|
@@ -526,9 +525,8 @@ Commands:
 │   └── plugins/
 │       ├── coding.lua           editing motions, snippets, yank ring
 │       ├── explorer.lua         neo-tree file explorer
-│       ├── git.lua              fugitive, gitsigns, gv
-│       ├── lang.lua             language-specific plugins (Dart)
-│       ├── lsp.lua              LSP stack (mason, vim.lsp.config, blink.cmp, LuaSnip)
+│       ├── git.lua              fugitive, gitsigns, git-worktree
+│       ├── lsp.lua              LSP stack (mason, vim.lsp.config, blink.cmp)
 │       ├── mini.lua             all mini.nvim modules
 │       ├── tools.lua            fzf, toggleterm, conform, undotree, winshift
 │       ├── treesitter.lua       nvim-treesitter, context, textobjects
